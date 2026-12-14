@@ -2,12 +2,14 @@ package com.ticketbooking.ticketbooking.service;
 import com.ticketbooking.ticketbooking.entity.Booking;
 import com.ticketbooking.ticketbooking.entity.Event;
 import com.ticketbooking.ticketbooking.entity.Seat;
+import com.ticketbooking.ticketbooking.exception.ResourceNotFoundException;
+import com.ticketbooking.ticketbooking.exception.SeatAlreadyBookedException;
 import com.ticketbooking.ticketbooking.repository.BookingRepository;
 import com.ticketbooking.ticketbooking.repository.EventRepository;
 import com.ticketbooking.ticketbooking.repository.SeatRepository;
 import  org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-
+import com.ticketbooking.ticketbooking.dto.BookingResponse;
 @Service
 public class BookingService{
     private final BookingRepository bookingRepository;
@@ -20,15 +22,19 @@ public class BookingService{
         this.seatRepository=seatRepository;
     }
     @Transactional
-    public Booking bookSeat(Long eventId, Long seatId){
+    public BookingResponse bookSeat(Long eventId, Long seatId){
         Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
         Seat seat = seatRepository.findById(seatId)
-                .orElseThrow(() -> new RuntimeException("Seat not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Seat not found"));
+
+        if(!seat.getEvent().getId().equals(eventId)){
+            throw new IllegalArgumentException(" seat does not belong to the specified event");
+        }
 
         if (seat.isBooked()) {
-            throw new RuntimeException("Seat is already booked");
+            throw new SeatAlreadyBookedException("Seat is already booked");
         }
 
         seat.setBooked(true);
@@ -39,7 +45,18 @@ public class BookingService{
         booking.setBookingTime(LocalDateTime.now());
 
         seatRepository.save(seat);
+        Booking savedBooking=bookingRepository.save(booking);
+        return new BookingResponse(
+                savedBooking.getId(),savedBooking.getEvent().getName(),savedBooking.getSeat().getSeatNumber(),savedBooking.getBookingTime()
+        );
+    }
+    @Transactional
+    public void cancelBooking(Long bookingId){
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow(()->new ResourceNotFoundException("Booking Not Found"));
 
-        return bookingRepository.save(booking);
+        Seat seat=booking.getSeat();
+        seat.setBooked(false);
+        seatRepository.save(seat);
+        bookingRepository.delete(booking);
     }
 }

@@ -1,25 +1,37 @@
+
 package com.ticketbooking.ticketbooking.entity;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+
 @Entity
-public class Booking{
+@Table(
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_booking_seat_id",
+                        columnNames = "seat_id"
+                )
+        }
+)
+public class Booking {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name="event_id")
+    @JoinColumn(name = "event_id")
     private Event event;
 
     @ManyToOne
-    @JoinColumn( name="seat_id")
+    @JoinColumn(name = "seat_id")
     private Seat seat;
 
     private LocalDateTime bookingTime;
 
-    public Booking(){
-
+    public Booking() {
     }
+
     public Long getId() {
         return id;
     }
@@ -46,4 +58,5 @@ public class Booking{
 
     public void setBookingTime(LocalDateTime bookingTime) {
         this.bookingTime = bookingTime;
-}}
+    }
+}
