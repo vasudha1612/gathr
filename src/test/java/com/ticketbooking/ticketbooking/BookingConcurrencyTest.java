@@ -1,5 +1,6 @@
 
 package com.ticketbooking.ticketbooking;
+import com.ticketbooking.ticketbooking.repository.UserRepository;
 import com.ticketbooking.ticketbooking.dto.BookingResponse;
 import com.ticketbooking.ticketbooking.entity.Booking;
 import com.ticketbooking.ticketbooking.entity.Event;
@@ -21,6 +22,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 class BookingConcurrencyTest {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long userId;
+
+    @org.junit.jupiter.api.BeforeEach
+    void createUser() {
+        userId = TestUsers.create(userRepository);
+    }
 
     @Autowired
     private BookingService bookingService;
@@ -66,7 +77,7 @@ class BookingConcurrencyTest {
                 readySignal.countDown();
                 startSignal.await();
 
-                return bookingService.bookSeat(eventId, seatId);
+                return bookingService.bookSeat(eventId, seatId, userId);
             };
 
             for (int i = 0; i < numberOfUsers; i++) {
@@ -127,7 +138,7 @@ class BookingConcurrencyTest {
         Long eventId=event.getId();
         Long seatId = seat.getId();
 
-        BookingResponse initialBooking = bookingService.bookSeat(eventId,seatId);
+        BookingResponse initialBooking = bookingService.bookSeat(eventId, seatId, userId);
 
         Long bookingId= initialBooking.getBookingId();
 
@@ -139,14 +150,14 @@ class BookingConcurrencyTest {
             Callable<Void> cancellationTask =() ->{
             readySignal.countDown();
             startSignal.await();
-            bookingService.cancelBooking(bookingId);
+            bookingService.cancelBooking(bookingId, userId);
             return null;
             };
 
             Callable<BookingResponse> bookingTask =() ->{
                 readySignal.countDown();
                 startSignal.await();
-                return bookingService.bookSeat(eventId, seatId);
+                return bookingService.bookSeat(eventId, seatId, userId);
             };
             Future<Void> cancellationResult = executor.submit(cancellationTask);
             Future<BookingResponse> bookingResult = executor.submit(bookingTask);

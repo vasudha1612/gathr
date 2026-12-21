@@ -12,6 +12,7 @@ import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 long countBySeat_Id(Long seatId);
+java.util.List<Booking> findByUser_IdOrderByBookingTimeDesc(Long userId);
 
 @Lock(LockModeType.PESSIMISTIC_WRITE)
 @QueryHints({

@@ -1,6 +1,8 @@
 
 package com.ticketbooking.ticketbooking;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import com.ticketbooking.ticketbooking.repository.UserRepository;
 import com.ticketbooking.ticketbooking.entity.Event;
 import com.ticketbooking.ticketbooking.entity.Seat;
 import com.ticketbooking.ticketbooking.repository.BookingRepository;
@@ -26,6 +28,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class BookingConcurrencyApiTest {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long userId;
+
+    @org.junit.jupiter.api.BeforeEach
+    void createUser() {
+        userId = TestUsers.create(userRepository);
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -57,13 +69,13 @@ class BookingConcurrencyApiTest {
                 + ",\"seatId\":" + seat.getId() + "}";
 
         // First booking should succeed
-        mockMvc.perform(post("/bookings")
+        mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
                 .andExpect(status().isOk());
 
         // Second booking for the same seat should fail
-        mockMvc.perform(post("/bookings")
+        mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
                 .andExpect(status().isConflict());
@@ -103,7 +115,7 @@ class BookingConcurrencyApiTest {
                 ready.countDown();
                 start.await();
 
-                return mockMvc.perform(post("/bookings")
+                return mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString())))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(requestJson))
                         .andReturn()
@@ -115,7 +127,7 @@ class BookingConcurrencyApiTest {
                 ready.countDown();
                 start.await();
 
-                return mockMvc.perform(post("/bookings")
+                return mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString())))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(requestJson))
                         .andReturn()

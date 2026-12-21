@@ -1,4 +1,7 @@
 package com.ticketbooking.ticketbooking.controller;
+import com.ticketbooking.ticketbooking.dto.LoginRequest;
+import com.ticketbooking.ticketbooking.dto.TokenResponse;
+import com.ticketbooking.ticketbooking.service.AuthService;
 import com.ticketbooking.ticketbooking.dto.RegisterRequest;
 import com.ticketbooking.ticketbooking.dto.RegisterResponse;
 import com.ticketbooking.ticketbooking.service.UserService;
@@ -12,8 +15,11 @@ import org.springframework.web.bind.annotation.*;
 
 public class UserController {
     private final UserService userService;
-    public UserController( UserService userService){
+    private final AuthService authService;
+
+    public UserController(AuthService authService,  UserService userService){
         this.userService=userService;
+        this.authService=authService;
 
     }
 
@@ -23,5 +29,10 @@ public class UserController {
     {
         RegisterResponse response = userService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/login")
+    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }

@@ -1,4 +1,5 @@
 package com.ticketbooking.ticketbooking.service;
+import com.ticketbooking.ticketbooking.repository.UserRepository;
 import com.ticketbooking.ticketbooking.entity.Booking;
 import com.ticketbooking.ticketbooking.entity.Event;
 import com.ticketbooking.ticketbooking.entity.Seat;
@@ -16,13 +17,16 @@ public class BookingService{
     private final EventRepository eventRepository;
     private final SeatRepository seatRepository;
 
-    public BookingService( BookingRepository bookingRepository, EventRepository eventRepository, SeatRepository seatRepository){
+    private final UserRepository userRepository;
+
+    public BookingService(UserRepository userRepository,  BookingRepository bookingRepository, EventRepository eventRepository, SeatRepository seatRepository){
+        this.userRepository=userRepository;
         this.bookingRepository=bookingRepository;
         this.eventRepository=eventRepository;
         this.seatRepository=seatRepository;
     }
     @Transactional
-    public BookingResponse bookSeat(Long eventId, Long seatId){
+    public BookingResponse bookSeat(Long eventId, Long seatId, Long userId){
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
@@ -40,6 +44,7 @@ public class BookingService{
         seat.setBooked(true);
 
         Booking booking = new Booking();
+        booking.setUser(userRepository.getReferenceById(userId));
         booking.setEvent(event);
         booking.setSeat(seat);
         booking.setBookingTime(LocalDateTime.now());
@@ -51,13 +56,25 @@ public class BookingService{
         );
     }
     @Transactional
-    public void cancelBooking(Long bookingId){
+    public void cancelBooking(Long bookingId, Long userId){
 
         Booking booking = bookingRepository.findByIdWithLock(bookingId).orElseThrow(()->new ResourceNotFoundException("Booking Not Found"));
+        // 404 rather than 403, so other people's booking IDs are not revealed
+        if (booking.getUser() == null || !booking.getUser().getId().equals(userId)) {
+            throw new ResourceNotFoundException("Booking Not Found");
+        }
         Long seatId = booking.getSeat().getId();
         Seat seat = seatRepository.findByIdWithLock(seatId).orElseThrow(()-> new ResourceNotFoundException("seat not found"));
 
         seat.setBooked(false);
         bookingRepository.delete(booking);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<BookingResponse> getBookings(Long userId) {
+        return bookingRepository.findByUser_IdOrderByBookingTimeDesc(userId).stream()
+                .map(b -> new BookingResponse(b.getId(), b.getEvent().getName(),
+                        b.getSeat().getSeatNumber(), b.getBookingTime()))
+                .toList();
     }
 }

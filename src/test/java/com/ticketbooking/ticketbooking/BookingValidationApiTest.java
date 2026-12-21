@@ -1,4 +1,6 @@
 package com.ticketbooking.ticketbooking;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import com.ticketbooking.ticketbooking.repository.UserRepository;
 import com.ticketbooking.ticketbooking.entity.Event;
 import com.ticketbooking.ticketbooking.repository.EventRepository;
 
@@ -16,6 +18,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class BookingValidationApiTest{
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long userId;
+
+    @org.junit.jupiter.api.BeforeEach
+    void createUser() {
+        userId = TestUsers.create(userRepository);
+    }
     @Autowired
     private MockMvc mockMvc;
     @Autowired
@@ -23,7 +35,7 @@ class BookingValidationApiTest{
     @Test
     void nonexistentEventReturnsNotFound() throws Exception{
         String requestJson="{\"eventId\":999999,\"seatId\":999999}";
-        mockMvc.perform(post("/bookings").contentType(MediaType.APPLICATION_JSON).content(requestJson)).andExpect(status().isNotFound());
+        mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString()))).contentType(MediaType.APPLICATION_JSON).content(requestJson)).andExpect(status().isNotFound());
 
     }
     @Test
@@ -31,7 +43,7 @@ class BookingValidationApiTest{
 
         String requestJson = "{\"seatId\":1}";
 
-        mockMvc.perform(post("/bookings")
+        mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
                 .andExpect(status().isBadRequest());
@@ -43,7 +55,7 @@ class BookingValidationApiTest{
         String requestJson =
                 "{\"eventId\":-1,\"seatId\":1}";
 
-        mockMvc.perform(post("/bookings")
+        mockMvc.perform(post("/bookings").with(jwt().jwt(j -> j.subject(userId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
                 .andExpect(status().isBadRequest());
