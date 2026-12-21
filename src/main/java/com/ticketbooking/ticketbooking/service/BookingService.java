@@ -26,7 +26,7 @@ public class BookingService{
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
-        Seat seat = seatRepository.findById(seatId)
+        Seat seat = seatRepository.findByIdWithLock(seatId)
                 .orElseThrow(() -> new ResourceNotFoundException("Seat not found"));
 
         if(!seat.getEvent().getId().equals(eventId)){
@@ -52,11 +52,12 @@ public class BookingService{
     }
     @Transactional
     public void cancelBooking(Long bookingId){
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(()->new ResourceNotFoundException("Booking Not Found"));
 
-        Seat seat=booking.getSeat();
+        Booking booking = bookingRepository.findByIdWithLock(bookingId).orElseThrow(()->new ResourceNotFoundException("Booking Not Found"));
+        Long seatId = booking.getSeat().getId();
+        Seat seat = seatRepository.findByIdWithLock(seatId).orElseThrow(()-> new ResourceNotFoundException("seat not found"));
+
         seat.setBooked(false);
-        seatRepository.save(seat);
         bookingRepository.delete(booking);
     }
 }
