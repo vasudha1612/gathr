@@ -31,6 +31,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/hello", "/events", "/events/*/seats").permitAll()
                 .requestMatchers("/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/events", "/events/*/seats").hasAnyRole("ORGANISER", "ADMIN")
+                    .requestMatchers(HttpMethod.PATCH,"/events/*/publish","/events/*/cancel").hasAnyRole("ORGANISER","ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roleConverter())));
         return http.build();
