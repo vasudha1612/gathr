@@ -1,6 +1,8 @@
 package com.ticketbooking.ticketbooking.entity;
 
 import jakarta.persistence.*;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 import java.time.LocalDateTime;
 @Entity
@@ -113,5 +115,17 @@ public class Event {
 
     public void setCapacity(Integer capacity) {
         this.capacity = capacity;
+    }
+
+    @ManyToOne
+    @JoinColumn(name ="organiser_id")
+    private User organiser;
+
+    public User getOrganiser() {
+        return organiser;
+    }
+
+    public void setOrganiser(User organiser) {
+        this.organiser = organiser;
     }
 }
