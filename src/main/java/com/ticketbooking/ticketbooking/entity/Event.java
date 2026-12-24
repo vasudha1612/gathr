@@ -27,7 +27,17 @@ public class Event {
     private LocalDateTime endTime;
     private LocalDateTime registrationDeadline;
     private Integer capacity;
+    @Enumerated(EnumType.STRING)
+    private SeatingType seatingType= SeatingType.GENERAL_ADMISSION;
     public Event() {
+    }
+
+    public SeatingType getSeatingType() {
+        return seatingType;
+    }
+
+    public void setSeatingType(SeatingType seatingType) {
+        this.seatingType = seatingType;
     }
 
     public Event(String name, String venue) {

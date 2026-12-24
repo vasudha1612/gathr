@@ -1,6 +1,7 @@
 package com.ticketbooking.ticketbooking.service;
 
 import com.ticketbooking.ticketbooking.entity.Event;
+import com.ticketbooking.ticketbooking.entity.SeatingType;
 import com.ticketbooking.ticketbooking.repository.EventRepository;
 import com.ticketbooking.ticketbooking.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,7 @@ public class EventService {
         event.setCapacity(request.getCapacity());
         event.setStatus(EventStatus.DRAFT);
         event.setOrganiser(userRepository.getReferenceById(userId));
+        event.setSeatingType(request.getSeatingType()!=null? request.getSeatingType(): SeatingType.GENERAL_ADMISSION);
         return eventRepository.save(event);
     }
 

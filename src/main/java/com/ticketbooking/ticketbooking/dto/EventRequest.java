@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.LocalDateTime;
+import com.ticketbooking.ticketbooking.entity.SeatingType;
+
 public class EventRequest {
     @NotBlank(message ="name is required")
     private String name;
@@ -26,6 +28,9 @@ public class EventRequest {
 
     @Positive(message = "Capacity must be greater than zero")
     private Integer capacity;
+
+    private SeatingType seatingType;
+
 
     public EventRequest(){
 
@@ -94,5 +99,11 @@ public class EventRequest {
         this.capacity = capacity;
     }
 
+    public SeatingType getSeatingType() {
+        return seatingType;
+    }
 
+    public void setSeatingType(SeatingType seatingType) {
+        this.seatingType = seatingType;
+    }
 }
