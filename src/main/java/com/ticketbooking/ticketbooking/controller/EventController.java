@@ -1,13 +1,18 @@
 package com.ticketbooking.ticketbooking.controller;
 
 import com.ticketbooking.ticketbooking.entity.Event;
+import com.ticketbooking.ticketbooking.entity.EventCategory;
 import com.ticketbooking.ticketbooking.service.EventService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import com.ticketbooking.ticketbooking.dto.EventRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+
 @RestController
 public class EventController {
 
@@ -18,8 +23,14 @@ public class EventController {
     }
 
     @GetMapping("/events")
-    public List<Event> getEvents() {
-        return eventService.getEvents();
+    public List<Event> getEvents(@RequestParam(required = false)String q,
+                                 @RequestParam(required = false) EventCategory category,
+                                 @RequestParam(required = false) String location,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE )LocalDate from,
+                                 @RequestParam(required = false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to,
+                                 @RequestParam(required = false) String sort) {
+        return eventService.searchEvents(q,category,location,from,to,sort);
+
     }
 
     @PostMapping("/events")

@@ -1,5 +1,5 @@
 package com.ticketbooking.ticketbooking.service;
-
+import com.ticketbooking.ticketbooking.entity.EventCategory;
 import com.ticketbooking.ticketbooking.entity.Event;
 import com.ticketbooking.ticketbooking.entity.SeatingType;
 import com.ticketbooking.ticketbooking.repository.EventRepository;
@@ -9,6 +9,11 @@ import org.springframework.stereotype.Service;
 import com.ticketbooking.ticketbooking.dto.EventRequest;
 import com.ticketbooking.ticketbooking.entity.EventStatus;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Sort;
+import java.time.LocalDate;
+import java.util.ArrayList;
 
 import java.util.List;
 
@@ -67,5 +72,40 @@ public class EventService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this event");
         }
         return event;
+    }
+    public List<Event> searchEvents(String q, EventCategory category, String location,
+                                    LocalDate from, LocalDate to, String sort) {
+
+        Specification<Event> spec = (root, query, cb) -> {
+            List<Predicate> conditions = new ArrayList<>();
+
+            // Always: only published events are public
+            conditions.add(cb.equal(root.get("status"), EventStatus.PUBLISHED));
+
+            if (q != null && !q.isBlank()) {
+                conditions.add(cb.like(cb.lower(root.get("name")),
+                        "%" + q.trim().toLowerCase() + "%"));
+            }
+            if (category != null) {
+                conditions.add(cb.equal(root.get("category"), category));
+            }
+            if (location != null && !location.isBlank()) {
+                conditions.add(cb.like(cb.lower(root.get("venue")),
+                        "%" + location.trim().toLowerCase() + "%"));
+            }
+            if (from != null) {
+                conditions.add(cb.greaterThanOrEqualTo(root.get("startTime"), from.atStartOfDay()));
+            }
+            if (to != null) {
+                conditions.add(cb.lessThan(root.get("startTime"), to.plusDays(1).atStartOfDay()));
+            }
+            return cb.and(conditions.toArray(new Predicate[0]));
+        };
+
+        Sort order = "name".equalsIgnoreCase(sort)
+                ? Sort.by("name").ascending()
+                : Sort.by("startTime").ascending();
+
+        return eventRepository.findAll(spec, order);
     }
 }
