@@ -19,13 +19,18 @@ public class RegistrationService {
     private final RegistrationRepository registrationRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final TicketService ticketService;
+
 
     public RegistrationService(RegistrationRepository registrationRepository,
                                EventRepository eventRepository,
-                               UserRepository userRepository) {
+                               UserRepository userRepository,
+                               TicketService ticketService)
+    {
         this.registrationRepository = registrationRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.ticketService = ticketService;
     }
 
     @Transactional   // keeps the event lock until this method finishes
@@ -69,7 +74,10 @@ public class RegistrationService {
         }
         registration.setStatus(RegistrationStatus.CONFIRMED);
         registration.setCreatedAt(LocalDateTime.now());
-        return toResponse(registrationRepository.save(registration));
+
+        Registration saved = registrationRepository.save(registration);
+        ticketService.issueFor(saved);
+        return toResponse(saved);
     }
 
     @Transactional
@@ -77,6 +85,7 @@ public class RegistrationService {
         Registration registration = registrationRepository.findById(registrationId)
                 .filter(r -> r.getUser().getId().equals(userId))   // only your own
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registration not found"));
+        ticketService.cancelFor(registration);
         registration.setStatus(RegistrationStatus.CANCELLED);
         return toResponse(registrationRepository.save(registration));
     }
@@ -91,4 +100,6 @@ public class RegistrationService {
         return new RegistrationResponse(r.getId(), r.getEvent().getId(),
                 r.getEvent().getName(), r.getStatus(), r.getCreatedAt());
     }
+
+
 }

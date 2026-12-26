@@ -25,6 +25,8 @@ public class Registration {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+
+
     public Long getId() {
         return id;
     }
@@ -68,4 +70,5 @@ public class Registration {
     public Registration(){
 
     }
+
 }

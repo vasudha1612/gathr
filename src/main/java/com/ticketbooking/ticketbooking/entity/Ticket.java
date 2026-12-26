@@ -15,11 +15,15 @@ public class Ticket {
     private String code;
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "event_id")
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name="event_id")
     private Event event;
 
     @OneToOne(optional = false)
-    @JoinColumn(name="registration_id", unique = true)
+    @JoinColumn(name = "registration_id", unique = true)
     private Registration registration;
 
     @Enumerated(EnumType.STRING)
@@ -27,6 +31,7 @@ public class Ticket {
 
     private LocalDateTime issuedAt = LocalDateTime.now();
     private LocalDateTime checkedInAt;
+
 
     public Long getId() {
         return id;
@@ -84,6 +89,13 @@ public class Ticket {
         this.checkedInAt = checkedInAt;
     }
 
+    public User getUser(){
+        return user;
+    }
+
+    public void setUser(User user){
+        this.user=user;
+    }
     public Ticket(){
 
     }
