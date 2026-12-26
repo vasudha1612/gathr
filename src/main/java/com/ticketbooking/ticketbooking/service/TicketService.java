@@ -13,6 +13,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.ticketbooking.ticketbooking.dto.CheckInResponse;
+import com.ticketbooking.ticketbooking.entity.Event;
+import com.ticketbooking.ticketbooking.entity.EventStatus;
+import java.time.LocalDateTime;
 
 import java.io.ByteArrayOutputStream;
 import java.util.List;
@@ -74,6 +78,33 @@ public class TicketService {
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create QR code");
         }
+    }
+    @Transactional
+    public CheckInResponse checkIn(String code, Long scannerId, boolean isAdmin){
+        Ticket ticket = ticketRepository.findByCode(code.trim()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid ticket"));
+        Event event = ticket.getEvent();
+        boolean ownsEvent = event.getOrganiser() != null
+                && event.getOrganiser().getId().equals(scannerId);
+        if (!ownsEvent && !isAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This ticket is for an event you do not manage");
+        }
+        if (event.getStatus() == EventStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This event was cancelled");
+        }
+        if (ticket.getStatus() == TicketStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This ticket was cancelled");
+        }
+
+        // One atomic update: only succeeds if the ticket is still VALID
+        LocalDateTime now = LocalDateTime.now();
+        int updated = ticketRepository.checkIn(
+                ticket.getCode(), TicketStatus.VALID, TicketStatus.CHECKED_IN, now);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ticket already used");
+        }
+        return new CheckInResponse("Checked in", ticket.getUser().getName(),
+                event.getName(), now);
     }
 
     private TicketResponse toResponse(Ticket t) {

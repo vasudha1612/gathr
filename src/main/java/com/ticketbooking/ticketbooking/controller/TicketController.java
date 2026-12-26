@@ -7,6 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import com.ticketbooking.ticketbooking.dto.CheckInRequest;
+import com.ticketbooking.ticketbooking.dto.CheckInResponse;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -28,5 +31,11 @@ public class TicketController {
     public ResponseEntity<byte[]> qr(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         byte[] png = ticketService.qrPng(id, Long.valueOf(jwt.getSubject()));
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(png);
+    }
+    @PostMapping("/tickets/check-in")
+    public CheckInResponse checkIn(@Valid @RequestBody CheckInRequest request,
+                                   @AuthenticationPrincipal Jwt jwt) {
+        boolean isAdmin = "ADMIN".equals(jwt.getClaimAsString("role"));
+        return ticketService.checkIn(request.code(), Long.valueOf(jwt.getSubject()), isAdmin);
     }
 }
