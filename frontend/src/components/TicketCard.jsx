@@ -15,13 +15,15 @@ export default function TicketCard({ eventId, eventName, status, code, registere
         <div
             style={{ animationDelay: index * 90 + 'ms' }}
             className={
-                'relative flex animate-fade-up flex-col rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.09] to-white/[0.02] backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_-25px_rgba(129,140,248,0.6)] sm:flex-row ' +
+                'metal brushed relative flex animate-fade-up flex-col rounded-3xl transition duration-300 hover:-translate-y-1 sm:flex-row ' +
                 (inactive ? 'opacity-60 grayscale' : '')
             }>
+            <div className="absolute inset-x-0 top-0 h-[3px] rounded-t-3xl bg-[#ff7a2f]" />
+
             <div className="flex-1 p-6 sm:p-8">
-                <p className="text-xs uppercase tracking-[0.3em] text-indigo-300/80">Admit one</p>
+                <p className="text-xs font-bold uppercase tracking-[0.35em] text-[#ff7a2f]">Admit one</p>
                 <Link to={'/events/' + eventId}
-                      className="mt-2 block font-heading text-2xl font-bold transition hover:text-indigo-200">
+                      className="chrome-text mt-2 block font-heading text-4xl font-black uppercase leading-none tracking-wide">
                     {eventName}
                 </Link>
                 {registeredAt && (
@@ -47,9 +49,9 @@ export default function TicketCard({ eventId, eventName, status, code, registere
             </div>
 
             {/* Perforated edge with the two notches */}
-            <div className="relative border-t border-dashed border-white/20 sm:border-l sm:border-t-0">
-                <span className="absolute -left-3 -top-3 hidden h-6 w-6 rounded-full bg-[#07070d] sm:block" />
-                <span className="absolute -bottom-3 -left-3 hidden h-6 w-6 rounded-full bg-[#07070d] sm:block" />
+            <div className="relative border-t border-dashed border-white/25 sm:border-l sm:border-t-0">
+                <span className="absolute -left-3 -top-3 hidden h-6 w-6 rounded-full bg-[#0a0b0d] sm:block" />
+                <span className="absolute -bottom-3 -left-3 hidden h-6 w-6 rounded-full bg-[#0a0b0d] sm:block" />
             </div>
 
             <div className="flex items-center justify-center p-6 sm:p-8">

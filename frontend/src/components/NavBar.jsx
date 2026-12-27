@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
+import Magnetic from './Magnetic'
 
 export default function Navbar() {
     const { user, logout, isOrganiser } = useAuth()
@@ -11,36 +12,43 @@ export default function Navbar() {
     }
 
     const linkClass = ({ isActive }) =>
-        'text-sm transition ' + (isActive ? 'text-white' : 'text-slate-400 hover:text-white')
+        'border-b-2 py-1 text-sm whitespace-nowrap transition ' +
+        (isActive ? 'border-[#ff7a2f] text-white' : 'border-transparent text-slate-400 hover:text-white')
 
     return (
-        <nav className="sticky top-0 z-20 border-b border-white/10 bg-[#07070d]/70 backdrop-blur-xl">
-            <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-                <div className="flex items-center gap-7">
-                    <Link to="/"
-                          className="font-heading text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-300 via-violet-300 to-fuchsia-300 bg-clip-text text-transparent">
-                        Gathr
-                    </Link>
+        <nav className="sticky top-0 z-20 border-b border-white/10 bg-[#0a0b0d]/80 backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 sm:py-0 sm:h-16">
+                <Link to="/" className="chrome-text font-heading text-3xl font-black uppercase tracking-wider">Gathr</Link>
+
+                <div className="order-3 flex w-full items-center gap-5 overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
                     <NavLink to="/" end className={linkClass}>Events</NavLink>
                     {user && <NavLink to="/tickets" className={linkClass}>My tickets</NavLink>}
                     {isOrganiser && <NavLink to="/organiser" className={linkClass}>Organiser</NavLink>}
                 </div>
-                <div className="flex items-center gap-4">
+
+                <div className="flex items-center gap-3">
                     {user ? (
                         <>
-                            <NavLink to="/profile" className={linkClass}>{user.name}</NavLink>
-                            <button onClick={handleLogout}
-                                    className="rounded-full border border-white/15 px-4 py-1.5 text-sm text-slate-200 transition hover:bg-white/10">
-                                Log out
-                            </button>
+                            <NavLink to="/profile" className={linkClass}>
+                                <span className="hidden sm:inline">{user.name}</span>
+                                <span className="sm:hidden">Profile</span>
+                            </NavLink>
+                            <Magnetic>
+                                <button onClick={handleLogout}
+                                        className="metal rounded-full px-4 py-1.5 text-sm text-slate-200 transition hover:text-white">
+                                    Log out
+                                </button>
+                            </Magnetic>
                         </>
                     ) : (
                         <>
                             <NavLink to="/login" className={linkClass}>Log in</NavLink>
-                            <Link to="/register"
-                                  className="rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-1.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition hover:brightness-110">
-                                Sign up
-                            </Link>
+                            <Magnetic>
+                                <Link to="/register"
+                                      className="block rounded-full bg-[#ff7a2f] px-4 py-1.5 text-sm font-bold text-[#0a0b0d] transition hover:brightness-110">
+                                    Sign up
+                                </Link>
+                            </Magnetic>
                         </>
                     )}
                 </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 
@@ -7,58 +7,83 @@ export default function CheckIn() {
     const [busy, setBusy] = useState(false)
     const [result, setResult] = useState(null)
     const [history, setHistory] = useState([])
+    const inputRef = useRef(null)
 
     async function handleSubmit(e) {
         e.preventDefault()
         const trimmed = code.trim()
         if (!trimmed) return
         setBusy(true)
-        setResult(null)
+        let entry
         try {
             const data = await api('/tickets/check-in', { method: 'POST', body: { code: trimmed } })
-            const entry = { ok: true, text: data.attendeeName + ' checked in for ' + data.eventName }
-            setResult(entry)
-            setHistory((h) => [entry, ...h].slice(0, 5))
+            entry = { ok: true, title: data.attendeeName, detail: 'Checked in · ' + data.eventName, at: Date.now() }
         } catch (err) {
-            const entry = { ok: false, text: err.message }
-            setResult(entry)
-            setHistory((h) => [entry, ...h].slice(0, 5))
-        } finally {
-            setBusy(false)
-            setCode('')
+            entry = { ok: false, title: 'Not allowed in', detail: err.message, at: Date.now() }
         }
+        setResult(entry)
+        setHistory((h) => [entry, ...h].slice(0, 6))
+        setBusy(false)
+        setCode('')
+        if (inputRef.current) inputRef.current.focus()
     }
 
+    const panel = !result
+        ? 'border-white/10'
+        : result.ok
+            ? 'border-emerald-400/70 bg-emerald-500/10 shadow-[0_0_80px_-20px_rgba(52,211,153,0.7)]'
+            : 'border-red-400/70 bg-red-500/10 shadow-[0_0_80px_-20px_rgba(248,113,113,0.7)]'
+
     return (
-        <div className="max-w-xl mx-auto">
-            <Link to="/organiser" className="text-sm text-indigo-300 hover:underline">← Back to dashboard</Link>
-            <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-800/60 p-8">
-                <h1 className="text-2xl font-bold">Ticket check-in</h1>
-                <p className="mt-1 text-sm text-slate-400">Scan a ticket's QR code and paste or type the code here.</p>
+        <div className="mx-auto max-w-xl">
+            <Link to="/organiser" className="text-sm text-slate-400 hover:text-white">← Back to dashboard</Link>
+
+            <div className="metal brushed mt-4 rounded-3xl p-8">
+                <p className="text-xs font-bold uppercase tracking-[0.35em] text-[#ff7a2f]">At the door</p>
+                <h1 className="chrome-text mt-2 font-heading text-5xl font-black uppercase leading-none tracking-wide">
+                    Check-in
+                </h1>
+                <p className="mt-3 text-sm text-slate-400">
+                    Scan a ticket's QR code with any scanner app. It types the code here, and Enter checks it in.
+                </p>
+
                 <form onSubmit={handleSubmit} className="mt-6 flex gap-3">
-                    <input autoFocus value={code} onChange={(e) => setCode(e.target.value)}
+                    <input ref={inputRef} autoFocus value={code} onChange={(e) => setCode(e.target.value)}
                            placeholder="Ticket code"
-                           className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-indigo-400" />
+                           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-sm text-white placeholder-slate-500 focus:border-white/40 focus:outline-none" />
                     <button disabled={busy}
-                            className="rounded-lg bg-indigo-500 px-5 py-2 font-medium hover:bg-indigo-400 disabled:opacity-50">
+                            className="rounded-lg bg-[#ff7a2f] px-5 py-2 font-bold text-[#0a0b0d] transition hover:brightness-110 disabled:opacity-50">
                         {busy ? '...' : 'Check in'}
                     </button>
                 </form>
 
-                {result && (
-                    <div className={'mt-6 rounded-xl p-4 text-center text-lg font-semibold ' +
-                        (result.ok ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300')}>
-                        {result.ok ? '✓ ' : '✗ '}{result.text}
-                    </div>
-                )}
+                <div className={'mt-6 min-h-52 rounded-2xl border-2 p-6 text-center transition-all duration-300 ' + panel}>
+                    {!result && (
+                        <p className="mt-16 text-slate-500">Waiting for the first ticket...</p>
+                    )}
+                    {result && (
+                        <div key={result.at}>
+                            <div className={'mx-auto grid h-24 w-24 animate-stamp place-items-center rounded-full border-4 text-6xl font-black ' +
+                                (result.ok ? 'border-emerald-400 text-emerald-300' : 'border-red-400 text-red-300')}>
+                                {result.ok ? '✓' : '✗'}
+                            </div>
+                            <p className={'mt-4 font-heading text-4xl font-black uppercase leading-none tracking-wide ' +
+                                (result.ok ? 'text-emerald-300' : 'text-red-300')}>
+                                {result.title}
+                            </p>
+                            <p className="mt-2 text-slate-300">{result.detail}</p>
+                        </div>
+                    )}
+                </div>
 
                 {history.length > 1 && (
                     <div className="mt-6">
-                        <p className="text-sm text-slate-400">Recent scans</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.25em] text-slate-500">Recent scans</p>
                         <ul className="mt-2 space-y-1 text-sm">
-                            {history.slice(1).map((h, i) => (
-                                <li key={i} className={h.ok ? 'text-emerald-300' : 'text-red-300'}>
-                                    {h.ok ? '✓ ' : '✗ '}{h.text}
+                            {history.slice(1).map((h) => (
+                                <li key={h.at} className={h.ok ? 'text-emerald-300' : 'text-red-300'}>
+                                    {h.ok ? '✓ ' : '✗ '}{h.title}
+                                    <span className="text-slate-500"> · {h.detail}</span>
                                 </li>
                             ))}
                         </ul>
