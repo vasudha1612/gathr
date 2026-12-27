@@ -2,12 +2,16 @@ package com.ticketbooking.ticketbooking.service;
 
 import com.ticketbooking.ticketbooking.dto.*;
 import com.ticketbooking.ticketbooking.entity.User;
+import com.ticketbooking.ticketbooking.entity.UserRole;
 import com.ticketbooking.ticketbooking.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -28,7 +32,22 @@ public class AuthService {
         User user = users.findByEmail(request.getEmail().trim().toLowerCase())
                 .filter(u -> passwords.matches(request.getPassword(), u.getPassword()))
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        return tokenFor(user);
+    }
 
+    // Attendees can upgrade themselves. Admins are never created this way.
+    @Transactional
+    public TokenResponse becomeOrganiser(Long userId) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (user.getRole() == UserRole.ATTENDEE) {
+            user.setRole(UserRole.ORGANISER);
+            users.save(user);
+        }
+        return tokenFor(user);   // a fresh token, because the role is stored inside the token
+    }
+
+    private TokenResponse tokenFor(User user) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(user.getId().toString())
