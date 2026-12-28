@@ -79,7 +79,7 @@ export default function EventForm() {
     return (
         <div className="max-w-2xl mx-auto">
             <Link to="/organiser" className="text-sm text-indigo-300 hover:underline">← Back to dashboard</Link>
-            <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-800/60 p-8">
+            <div className="mt-4 rounded-2xl border border-slate-700 metal p-8">
                 <h1 className="text-2xl font-bold">{editing ? 'Edit event' : 'Create event'}</h1>
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                     <div>

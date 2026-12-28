@@ -27,7 +27,7 @@ export default function Login() {
     const input = 'w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400'
 
     return (
-        <div className="max-w-md mx-auto mt-16 rounded-2xl bg-slate-800/60 border border-slate-700 p-8">
+        <div className="max-w-md mx-auto mt-16 rounded-2xl metal border border-slate-700 p-8">
             <h1 className="text-2xl font-bold mb-6">Welcome back</h1>
             <form onSubmit={handleSubmit} className="space-y-4">
                 <input className={input} type="email" placeholder="Email" value={email}

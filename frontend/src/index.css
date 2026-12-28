@@ -1,0 +1,123 @@
+@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+    --font-sans: 'Instrument Sans', 'Noto Sans JP', system-ui, sans-serif;
+    --font-heading: 'Big Shoulders Display', 'Noto Sans JP', 'Arial Narrow', sans-serif;
+
+    /* The older pages still say "indigo". This re-colours them to copper. */
+    --color-indigo-100: #ffe8d6;
+    --color-indigo-200: #ffd9bf;
+    --color-indigo-300: #ffb585;
+    --color-indigo-400: #ff8a4c;
+    --color-indigo-500: #cf4300;
+    --color-indigo-600: #b13a00;
+
+    --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-stamp: stamp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes stamp {
+        from { opacity: 0; transform: rotate(-12deg) scale(1.7); }
+        to { opacity: 1; transform: rotate(-6deg) scale(1); }
+    }
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    background: #0a0b0d;
+    color: #f1f3f5;
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: rgba(255, 138, 76, 0.4); }
+
+/* ---------- Metal ---------- */
+.metal {
+    background: linear-gradient(145deg, #2b2f34 0%, #17191c 40%, #1f2226 62%, #121315 100%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 10px 30px -12px rgba(0, 0, 0, 0.8);
+}
+
+.chrome-text {
+    background: linear-gradient(180deg, #ffffff 0%, #c9d1d9 38%, #6b7480 50%, #dfe5eb 62%, #ffffff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.brushed {
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 3px);
+}
+
+.metal-card {
+    position: relative;
+    background: linear-gradient(145deg, #24272b 0%, #15171a 45%, #1b1e21 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 14px 34px -18px rgba(0, 0, 0, 0.9);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s;
+}
+.metal-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16), transparent 60%);
+}
+.metal-card:hover { transform: translateY(-4px); border-color: rgba(255, 255, 255, 0.22); }
+.metal-card:hover::after { opacity: 1; }
+
+.magnetic { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+
+/* ---------- Scenes ---------- */
+.scene-in { animation: scene-in 0.8s ease both; }
+@keyframes scene-in { from { opacity: 0; } to { opacity: 1; } }
+
+.anim-trace { stroke-dasharray: 6 14; animation: trace 2.5s linear infinite; }
+.anim-lane { stroke-dasharray: 10 16; animation: trace 4s linear infinite; }
+@keyframes trace { to { stroke-dashoffset: -80; } }
+
+.anim-scan { animation: scan 7s linear infinite; }
+@keyframes scan { from { top: -20%; } to { top: 110%; } }
+
+.beam {
+    transform-origin: top center;
+    clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+    transform: rotate(var(--r));
+}
+.anim-sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway {
+    from { transform: rotate(calc(var(--r) - 7deg)); }
+    to { transform: rotate(calc(var(--r) + 7deg)); }
+}
+
+.eqbar { transform-origin: bottom; transform: scaleY(var(--h)); }
+.anim-eq { animation: eq 1s ease-in-out infinite alternate; }
+@keyframes eq { from { transform: scaleY(0.12); } to { transform: scaleY(1); } }
+
+.anim-sheen { left: -40%; animation: sheen 9s ease-in-out infinite; }
+@keyframes sheen { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(450%); } }
+
+.anim-drift { animation: drift 16s ease-in-out infinite alternate; }
+@keyframes drift {
+    from { transform: translate(-4%, -3%) scale(1); }
+    to { transform: translate(5%, 4%) scale(1.15); }
+}
+
+/* Small cards show the scene without moving */
+.calm * { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

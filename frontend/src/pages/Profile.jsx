@@ -53,7 +53,7 @@ export default function Profile() {
     const input = 'w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-indigo-400'
 
     return (
-        <div className="max-w-md mx-auto mt-8 rounded-2xl border border-slate-700 bg-slate-800/60 p-8">
+        <div className="max-w-md mx-auto mt-8 rounded-2xl border border-slate-700 metal p-8">
             <h1 className="text-2xl font-bold">Your profile</h1>
             {profile && (
                 <form onSubmit={handleSave} className="mt-6 space-y-4">

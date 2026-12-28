@@ -10,7 +10,7 @@ const statusBadge = {
 
 function Stat({ label, value }) {
     return (
-        <div className="rounded-2xl border border-slate-700 bg-slate-800/60 p-5">
+        <div className="rounded-2xl border border-slate-700 metal p-5">
             <p className="text-sm text-slate-400">{label}</p>
             <p className="mt-1 text-3xl font-bold">{value}</p>
         </div>
