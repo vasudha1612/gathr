@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import Navbar from './components/Navbar'
+import Navbar from './components/NavBar'
 import { useAuth } from './AuthContext'
 import Events from './pages/Events'
 import EventDetail from './pages/EventDetail'
