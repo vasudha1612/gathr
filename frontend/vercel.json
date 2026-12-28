@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://gathr-1gvd.onrender.com/:path" },
+    { "source": "/api/:path*", "destination": "https://gathr-1gvd.onrender.com/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
