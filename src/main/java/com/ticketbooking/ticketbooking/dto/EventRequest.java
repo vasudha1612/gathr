@@ -1,27 +1,34 @@
 package com.ticketbooking.ticketbooking.dto;
+
 import com.ticketbooking.ticketbooking.entity.EventCategory;
+import com.ticketbooking.ticketbooking.entity.SeatingType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
 import java.time.LocalDateTime;
-import com.ticketbooking.ticketbooking.entity.SeatingType;
 
 public class EventRequest {
-    @NotBlank(message ="name is required")
+
+    @NotBlank(message = "Name is required")
+    @Size(max = 255, message = "Name must be at most 255 characters")
     private String name;
 
     @NotBlank(message = "Venue is required")
+    @Size(max = 255, message = "Venue must be at most 255 characters")
     private String venue;
 
+    @Size(max = 2000, message = "Description must be at most 2000 characters")
     private String description;
 
-    @NotNull( message = " Category is required")
+    @NotNull(message = "Category is required")
     private EventCategory category;
 
     @NotNull(message = "Start time is required")
     private LocalDateTime startTime;
 
-    @NotNull(message ="End time is required")
+    @NotNull(message = "End time is required")
     private LocalDateTime endTime;
 
     private LocalDateTime registrationDeadline;
@@ -31,79 +38,33 @@ public class EventRequest {
 
     private SeatingType seatingType;
 
-
-    public EventRequest(){
-
-    }
-    public String getName() {
-        return name;
+    public EventRequest() {
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
-    public String getVenue() {
-        return venue;
-    }
+    public String getVenue() { return venue; }
+    public void setVenue(String venue) { this.venue = venue; }
 
-    public void setVenue(String venue) {
-        this.venue = venue;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public String getDescription() {
-        return description;
-    }
+    public EventCategory getCategory() { return category; }
+    public void setCategory(EventCategory category) { this.category = category; }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+    public LocalDateTime getStartTime() { return startTime; }
+    public void setStartTime(LocalDateTime startTime) { this.startTime = startTime; }
 
-    public EventCategory getCategory() {
-        return category;
-    }
+    public LocalDateTime getEndTime() { return endTime; }
+    public void setEndTime(LocalDateTime endTime) { this.endTime = endTime; }
 
-    public void setCategory(EventCategory category) {
-        this.category = category;
-    }
+    public LocalDateTime getRegistrationDeadline() { return registrationDeadline; }
+    public void setRegistrationDeadline(LocalDateTime registrationDeadline) { this.registrationDeadline = registrationDeadline; }
 
-    public LocalDateTime getStartTime() {
-        return startTime;
-    }
+    public Integer getCapacity() { return capacity; }
+    public void setCapacity(Integer capacity) { this.capacity = capacity; }
 
-    public void setStartTime(LocalDateTime startTime) {
-        this.startTime = startTime;
-    }
-
-    public LocalDateTime getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(LocalDateTime endTime) {
-        this.endTime = endTime;
-    }
-
-    public LocalDateTime getRegistrationDeadline() {
-        return registrationDeadline;
-    }
-
-    public void setRegistrationDeadline(LocalDateTime registrationDeadline) {
-        this.registrationDeadline = registrationDeadline;
-    }
-
-    public Integer getCapacity() {
-        return capacity;
-    }
-
-    public void setCapacity(Integer capacity) {
-        this.capacity = capacity;
-    }
-
-    public SeatingType getSeatingType() {
-        return seatingType;
-    }
-
-    public void setSeatingType(SeatingType seatingType) {
-        this.seatingType = seatingType;
-    }
+    public SeatingType getSeatingType() { return seatingType; }
+    public void setSeatingType(SeatingType seatingType) { this.seatingType = seatingType; }
 }

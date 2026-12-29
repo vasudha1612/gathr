@@ -1,7 +1,9 @@
 package com.ticketbooking.ticketbooking.dto;
 
 import com.ticketbooking.ticketbooking.entity.Event;
+
 import java.util.List;
 
-public record AiSearchResponse(boolean aiUsed, AiSearchFilters filters, List<Event> events) {
+// note explains why the AI was not used (null when it worked)
+public record AiSearchResponse(boolean aiUsed, AiSearchFilters filters, List<Event> events, String note) {
 }

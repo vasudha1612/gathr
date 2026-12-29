@@ -20,6 +20,8 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
     // Find all seats belonging to an event
     List<Seat> findByEventId(Long eventId);
 
+    boolean existsByEventIdAndSeatNumber(Long eventId, String seatNumber);
+
     // Find a seat while acquiring a pessimistic write lock
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints({

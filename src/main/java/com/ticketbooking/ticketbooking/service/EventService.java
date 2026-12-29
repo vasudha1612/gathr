@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,7 +74,7 @@ public class EventService {
     }
 
     public Event createEvent(EventRequest request, Long userId) {
-        checkTimes(request);
+        checkTimes(request, null);
         Event event = new Event();
         applyFields(event, request);
         event.setSeatingType(request.getSeatingType() != null
@@ -91,7 +93,7 @@ public class EventService {
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A cancelled event cannot be edited");
         }
-        checkTimes(request);
+        checkTimes(request, event);
         if (request.getCapacity() != null) {
             long registered = registrationRepository
                     .countByEvent_IdAndStatus(id, RegistrationStatus.CONFIRMED);
@@ -130,15 +132,32 @@ public class EventService {
         event.setCapacity(request.getCapacity());
     }
 
-    private void checkTimes(EventRequest request) {
-        if (request.getEndTime().isBefore(request.getStartTime())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
+    // existing == null when creating; when editing, "must be in the future" only applies to values that changed
+    private void checkTimes(EventRequest request, Event existing) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime start = request.getStartTime();
+        LocalDateTime end = request.getEndTime();
+        LocalDateTime deadline = request.getRegistrationDeadline();
+
+        if (!end.isAfter(start)) {
+            throw badRequest("The end time must be after the start time");
         }
-        if (request.getRegistrationDeadline() != null
-                && request.getRegistrationDeadline().isAfter(request.getStartTime())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Registration deadline must be before the event starts");
+        if (deadline != null && !deadline.isBefore(start)) {
+            throw badRequest("The registration deadline must be before the event starts");
         }
+
+        boolean startChanged = existing == null || !start.equals(existing.getStartTime());
+        if (startChanged && !start.isAfter(now)) {
+            throw badRequest("The start time must be in the future");
+        }
+        boolean deadlineChanged = existing == null || !Objects.equals(deadline, existing.getRegistrationDeadline());
+        if (deadline != null && deadlineChanged && !deadline.isAfter(now)) {
+            throw badRequest("The registration deadline must be in the future");
+        }
+    }
+
+    private ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
     private Event findOwnedEvent(Long id, Long userId, boolean isAdmin) {

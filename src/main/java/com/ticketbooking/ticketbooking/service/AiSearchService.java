@@ -34,7 +34,7 @@ public class AiSearchService {
             query = query.substring(0, MAX_QUERY);
         }
         if (query.isEmpty()) {
-            return run(false, new AiSearchFilters(null, null, null, null, null));
+            return run(false, new AiSearchFilters(null, null, null, null, null), null);
         }
 
         LocalDate today = LocalDate.now();
@@ -42,28 +42,30 @@ public class AiSearchService {
 
         AiSearchFilters cached = cache.get(cacheKey);
         if (cached != null) {
-            return run(true, cached);
+            return run(true, cached, null);
         }
 
-        Optional<AiSearchFilters> parsed = geminiClient.generate(buildPrompt(query, today))
-                .flatMap(this::parse);
+        GeminiClient.Reply reply = geminiClient.ask(buildPrompt(query, today));
+        Optional<AiSearchFilters> parsed = reply.text() == null
+                ? Optional.empty() : parse(reply.text());
 
         if (parsed.isPresent()) {
             if (cache.size() > 500) {
                 cache.clear();
             }
             cache.put(cacheKey, parsed.get());
-            return run(true, parsed.get());
+            return run(true, parsed.get(), null);
         }
 
         // Fallback: no key, AI failed, or the answer was unusable -> plain name search
-        return run(false, new AiSearchFilters(query, null, null, null, null));
+        String note = reply.text() == null ? reply.error() : "The AI answer could not be understood.";
+        return run(false, new AiSearchFilters(query, null, null, null, null), note);
     }
 
-    private AiSearchResponse run(boolean aiUsed, AiSearchFilters f) {
+    private AiSearchResponse run(boolean aiUsed, AiSearchFilters f, String note) {
         List<Event> events = eventService.searchEvents(
                 f.q(), f.category(), f.location(), f.from(), f.to(), null);
-        return new AiSearchResponse(aiUsed, f, events);
+        return new AiSearchResponse(aiUsed, f, events, note);
     }
 
     private String buildPrompt(String query, LocalDate today) {

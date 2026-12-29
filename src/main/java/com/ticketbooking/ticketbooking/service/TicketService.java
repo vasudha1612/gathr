@@ -108,7 +108,11 @@ public class TicketService {
     }
 
     private TicketResponse toResponse(Ticket t) {
+        TicketStatus status = t.getStatus();
+        if (status == TicketStatus.VALID && t.getEvent().getStatus() == EventStatus.CANCELLED) {
+            status = TicketStatus.CANCELLED;   // the event was cancelled, so the ticket can no longer be used
+        }
         return new TicketResponse(t.getId(), t.getCode(), t.getEvent().getId(),
-                t.getEvent().getName(), t.getStatus(), t.getIssuedAt(), t.getCheckedInAt());
+                t.getEvent().getName(), status, t.getIssuedAt(), t.getCheckedInAt());
     }
 }

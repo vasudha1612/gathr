@@ -133,7 +133,7 @@ export default function Events() {
         try {
             const data = await api('/events/ai-search?query=' + encodeURIComponent(text))
             setEvents(data.events)
-            setAiInfo({ aiUsed: data.aiUsed, filters: data.filters })
+            setAiInfo({ aiUsed: data.aiUsed, filters: data.filters, note: data.note })
         } catch (err) {
             setError(err.message)
         } finally {
@@ -209,7 +209,7 @@ export default function Events() {
 
             {aiInfo && (
                 <div className="mb-6 flex animate-fade-up flex-wrap items-center justify-center gap-2 text-sm">
-                    <span className="text-slate-400">{aiInfo.aiUsed ? 'I heard:' : 'AI is unavailable, showing a plain name search'}</span>
+                    <span className="text-slate-400">{aiInfo.aiUsed ? 'I heard:' : (aiInfo.note || 'AI is unavailable') + ' Showing a plain name search instead.'}</span>
                     {chips.map(([k, v]) => (
                         <span key={k} className="metal rounded-full px-3 py-1 text-xs" style={{ color: accent }}>
               {k}: {String(v)}

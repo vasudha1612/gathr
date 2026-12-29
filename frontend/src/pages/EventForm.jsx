@@ -6,7 +6,21 @@ const CATEGORIES = ['TECH', 'MUSIC', 'BUSINESS', 'SPORTS', 'ARTS', 'OTHER']
 
 // The browser's date picker wants "2027-01-15T18:00", the backend sends "2027-01-15T18:00:00"
 const toInput = (v) => (v ? v.slice(0, 16) : '')
-const toApi = (v) => (v ? v + ':00' : null)
+// Browsers give "2027-01-15T18:00"; the server wants seconds too
+const toApi = (v) => (v ? (v.length === 16 ? v + ':00' : v) : null)
+
+// Checks that do not depend on the time zone. The server also checks "must be in the future".
+function validate(form) {
+        if (!form.startTime || !form.endTime) return 'Please choose a start time and an end time.'
+        const start = new Date(form.startTime)
+        const end = new Date(form.endTime)
+        if (end <= start) return 'The end time must be after the start time.'
+        if (form.registrationDeadline && new Date(form.registrationDeadline) >= start) {
+                return 'The registration deadline must be before the event starts.'
+        }
+        if (form.capacity && Number(form.capacity) < 1) return 'Capacity must be at least 1.'
+        return ''
+}
 
 export default function EventForm() {
     const { id } = useParams()
@@ -49,6 +63,11 @@ export default function EventForm() {
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')
+        const problem = validate(form)
+        if (problem) {
+            setError(problem)
+            return
+        }
         setBusy(true)
         const body = {
             name: form.name,
@@ -113,14 +132,20 @@ export default function EventForm() {
                         <div>
                             <label className={label}>Ends</label>
                             <input className={input} type="datetime-local" value={form.endTime}
+                                   min={form.startTime || undefined}
                                    onChange={set('endTime')} required />
                         </div>
                         <div className="sm:col-span-2">
                             <label className={label}>Registration deadline</label>
                             <input className={input} type="datetime-local" value={form.registrationDeadline}
+                                   max={form.startTime || undefined}
                                    onChange={set('registrationDeadline')} />
                         </div>
                     </div>
+                    <p className="text-xs text-slate-500">
+                        All times are Japan Standard Time (JST). The registration deadline must be before the start,
+                        and the end must be after the start.
+                    </p>
                     {error && <p className="text-sm text-red-400">{error}</p>}
                     <button disabled={busy}
                             className="w-full rounded-lg bg-indigo-500 py-2 font-medium hover:bg-indigo-400 disabled:opacity-50">
