@@ -48,8 +48,12 @@ public class RegistrationService {
         // Registration closes at the deadline, or when the event starts if there is no deadline
         LocalDateTime closesAt = event.getRegistrationDeadline() != null
                 ? event.getRegistrationDeadline() : event.getStartTime();
-        if (closesAt != null && LocalDateTime.now().isAfter(closesAt)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Registration has closed");
+
+        if (closesAt != null && !LocalDateTime.now().isBefore(closesAt)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Registration has closed"
+            );
         }
 
         Registration registration = registrationRepository

@@ -103,15 +103,15 @@ export default function EventForm() {
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                     <div>
                         <label className={label}>Name</label>
-                        <input className={input} value={form.name} onChange={set('name')} required />
+                        <input className={input} value={form.name} onChange={set('name')} required minLength={3} maxLength={100} />
                     </div>
                     <div>
                         <label className={label}>Venue</label>
-                        <input className={input} value={form.venue} onChange={set('venue')} required />
+                        <input className={input} value={form.venue} onChange={set('venue')} required minLength={3} maxLength={150} />
                     </div>
                     <div>
                         <label className={label}>Description</label>
-                        <textarea className={input} rows={4} value={form.description} onChange={set('description')} />
+                        <textarea className={input} rows={4} value={form.description} onChange={set('description')} maxLength={2000} />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
@@ -122,7 +122,7 @@ export default function EventForm() {
                         </div>
                         <div>
                             <label className={label}>Capacity (empty = unlimited)</label>
-                            <input className={input} type="number" min="1" value={form.capacity} onChange={set('capacity')} />
+                            <input className={input} type="number" min="1" max="100000" value={form.capacity} onChange={set('capacity')} />
                         </div>
                         <div>
                             <label className={label}>Starts</label>

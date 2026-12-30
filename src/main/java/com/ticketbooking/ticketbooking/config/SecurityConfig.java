@@ -21,7 +21,16 @@ import java.nio.charset.StandardCharsets;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(
+            HttpSecurity http,
+            @org.springframework.beans.factory.annotation.Qualifier("handlerExceptionResolver")
+            org.springframework.web.servlet.HandlerExceptionResolver resolver) throws Exception {
+        // 401 and 403 go through GlobalExceptionHandler so they carry a readable message
+        org.springframework.security.web.AuthenticationEntryPoint unauthorized =
+                (req, res, ex) -> resolver.resolveException(req, res, null, ex);
+        org.springframework.security.web.access.AccessDeniedHandler forbidden =
+                (req, res, ex) -> resolver.resolveException(req, res, null, ex);
+
         http
                 // Safe to disable: the token travels in a header, not a cookie
                 .csrf(csrf -> csrf.disable())
@@ -40,9 +49,23 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/tickets/check-in").hasAnyRole("ORGANISER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/events/*/attendees", "/events/*/stats", "/organiser/**").hasAnyRole("ORGANISER", "ADMIN")
 
+                        // Organiser application workflow
+                        .requestMatchers(HttpMethod.POST, "/organiser-applications")
+                        .hasRole("ATTENDEE")
+
+                        .requestMatchers(HttpMethod.GET, "/organiser-applications/pending")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.PATCH, "/organiser-applications/*/review")
+                        .hasRole("ADMIN")
+
                         // Everything else needs a login (register for events, tickets, bookings, profile...)
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roleConverter())));
+                .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
+                .oauth2ResourceServer(o -> o
+                        .authenticationEntryPoint(unauthorized)
+                        .accessDeniedHandler(forbidden)
+                        .jwt(j -> j.jwtAuthenticationConverter(roleConverter())));
         return http.build();
     }
 

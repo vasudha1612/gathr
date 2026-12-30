@@ -17,7 +17,7 @@ import com.ticketbooking.ticketbooking.dto.CheckInResponse;
 import com.ticketbooking.ticketbooking.entity.Event;
 import com.ticketbooking.ticketbooking.entity.EventStatus;
 import java.time.LocalDateTime;
-
+import com.ticketbooking.ticketbooking.repository.EventRepository;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.UUID;
@@ -26,9 +26,11 @@ import java.util.UUID;
 public class TicketService {
 
     private final TicketRepository ticketRepository;
+    private final EventRepository eventRepository;
 
-    public TicketService(TicketRepository ticketRepository) {
+    public TicketService(TicketRepository ticketRepository,EventRepository eventRepository) {
         this.ticketRepository = ticketRepository;
+        this.eventRepository = eventRepository;
     }
 
     // Called from RegistrationService.register, inside the same transaction
@@ -46,17 +48,21 @@ public class TicketService {
         ticketRepository.save(ticket);
     }
 
-    // Called from RegistrationService.cancel
+    @Transactional
     public void cancelFor(Registration registration) {
-        ticketRepository.findByRegistration_Id(registration.getId()).ifPresent(ticket -> {
-            if (ticket.getStatus() == TicketStatus.CHECKED_IN) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "You have already checked in, so this cannot be cancelled");
-            }
-            ticket.setStatus(TicketStatus.CANCELLED);
-            ticketRepository.save(ticket);
-        });
+        ticketRepository.findByRegistrationIdForUpdate(registration.getId())
+                .ifPresent(ticket -> {
+                    if (ticket.getStatus() == TicketStatus.CHECKED_IN) {
+                        throw new ResponseStatusException(
+                                HttpStatus.CONFLICT,
+                                "You have already checked in, so this cannot be cancelled");
+                    }
+
+                    ticket.setStatus(TicketStatus.CANCELLED);
+                    ticketRepository.save(ticket);
+                });
     }
+
 
     @Transactional(readOnly = true)
     public List<TicketResponse> myTickets(Long userId) {
@@ -81,8 +87,14 @@ public class TicketService {
     }
     @Transactional
     public CheckInResponse checkIn(String code, Long scannerId, boolean isAdmin){
-        Ticket ticket = ticketRepository.findByCode(code.trim()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid ticket"));
-        Event event = ticket.getEvent();
+        Ticket ticket = ticketRepository.findByCode(code.trim())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Invalid ticket"));
+
+        Event event = eventRepository.findByIdForUpdate(ticket.getEvent().getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Event not found"));
+
         boolean ownsEvent = event.getOrganiser() != null
                 && event.getOrganiser().getId().equals(scannerId);
         if (!ownsEvent && !isAdmin) {

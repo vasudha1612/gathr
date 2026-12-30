@@ -1,80 +1,114 @@
 package com.ticketbooking.ticketbooking.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(SeatAlreadyBookedException.class)
-    public ResponseEntity<String> handleSeatAlreadyBooked(SeatAlreadyBookedException exception) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());
-    }
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<String> handleResourceNotFound(ResourceNotFoundException exception) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(exception.getMessage());
+    public ResponseEntity<Object> notFound(ResourceNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleIllegalArgument(IllegalArgumentException exception) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(exception.getMessage());
+    @ExceptionHandler({SeatAlreadyBookedException.class,
+            EmailAlreadyRegisteredException.class})
+    public ResponseEntity<Object> conflict(RuntimeException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
-    public ResponseEntity<String> handleOptimisticLockingFailure(
-            org.springframework.orm.ObjectOptimisticLockingFailureException exception) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body("this seat was booked by another user please refresh and try again");
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class,
+            PessimisticLockingFailureException.class})
+    public ResponseEntity<Object> lockFailure(Exception ex) {
+        return error(HttpStatus.CONFLICT, "Someone else is updating this right now. Please refresh and try again.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<String> handleDataIntegrityViolation(DataIntegrityViolationException exception) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body("That change conflicts with existing data.");
+    public ResponseEntity<Object> dataConflict(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation", ex);
+        return error(HttpStatus.CONFLICT, "This conflicts with data that already exists.");
     }
 
-    @ExceptionHandler(EmailAlreadyRegisteredException.class)
-    public ResponseEntity<String> handleEmailAlreadyRegistered(EmailAlreadyRegisteredException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Object> unauthenticated(AuthenticationException ex) {
+        String message = ex instanceof BadCredentialsException
+                ? ex.getMessage()
+                : "Please log in to continue.";
+        return error(HttpStatus.UNAUTHORIZED, message);
     }
 
-    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
-    public ResponseEntity<String> handleBadCredentials(
-            org.springframework.security.authentication.BadCredentialsException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Object> forbidden(AccessDeniedException ex) {
+        return error(HttpStatus.FORBIDDEN, "You do not have permission to do this.");
     }
 
-    // Validation errors: send the actual messages ("Name is required"), not a generic 400
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<String> handleValidation(MethodArgumentNotValidException ex) {
-        String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> e.getDefaultMessage() == null ? e.getField() + " is invalid" : e.getDefaultMessage().trim())
-                .distinct()
-                .collect(Collectors.joining(". "));
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(message.isBlank() ? "Some fields are invalid" : message);
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Object> unexpected(Exception ex) {
+        log.error("Unhandled error", ex);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Please try again.");
     }
 
-    // Malformed JSON, a wrong date format or an unknown category
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<String> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                "The request could not be read. Dates must look like 2027-01-15T18:00:00 "
-                        + "and the category must be one of the allowed values.");
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(f -> fields.putIfAbsent(f.getField(), f.getDefaultMessage()));
+        String message = fields.isEmpty() ? "Invalid request." : String.join(". ", fields.values());
+        return ResponseEntity.status(status).body(body(status, message));
     }
 
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<String> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body("Invalid value for '" + ex.getName() + "'");
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.status(status).body(body(status,
+                "The request could not be read. Check the date format (2027-01-31T18:30:00) and the category."));
+    }
+
+    // Every other built-in Spring error (405, 415, bad path variable and so on) ends up here
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object ignored, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        HttpStatus known = HttpStatus.resolve(status.value());
+        String message = known != null ? known.getReasonPhrase() : "Request failed";
+        // ResponseStatusException carries the real reason, such as "Event is full"
+        if (ex instanceof ResponseStatusException r && r.getReason() != null) {
+            message = r.getReason();
+        }
+        return ResponseEntity.status(status).headers(headers).body(body(status, message));
+    }
+
+    private ResponseEntity<Object> error(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(body(status, message));
+    }
+
+    private ApiError body(HttpStatusCode status, String message) {
+        HttpStatus known = HttpStatus.resolve(status.value());
+        return new ApiError(status.value(), known != null ? known.getReasonPhrase() : "Error", message);
     }
 }

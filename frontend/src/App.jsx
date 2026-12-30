@@ -11,6 +11,7 @@ import OrganiserDashboard from './pages/OrganiserDashboard'
 import EventForm from './pages/EventForm'
 import Attendees from './pages/Attendees'
 import CheckIn from './pages/CheckIn'
+import AdminApplications from './pages/AdminApplications'
 
 function RequireAuth({ children }) {
     const { user } = useAuth()
@@ -45,6 +46,7 @@ export default function App() {
                     <Route path="/organiser/events/:id/edit" element={<RequireOrganiser><EventForm /></RequireOrganiser>} />
                     <Route path="/organiser/events/:id/attendees" element={<RequireOrganiser><Attendees /></RequireOrganiser>} />
                     <Route path="/organiser/check-in" element={<RequireOrganiser><CheckIn /></RequireOrganiser>} />
+                    <Route path="/admin/applications" element={<RequireAuth><AdminApplications /></RequireAuth>} />
                     <Route path="*" element={<NotFound />} />
                 </Routes>
             </main>

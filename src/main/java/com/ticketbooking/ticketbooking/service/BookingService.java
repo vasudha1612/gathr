@@ -30,11 +30,18 @@ public class BookingService{
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
+        if (event.getStatus() == com.ticketbooking.ticketbooking.entity.EventStatus.CANCELLED
+                || (event.getStartTime() != null && !event.getStartTime().isAfter(LocalDateTime.now()))) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Booking is closed for this event");
+        }
+
         Seat seat = seatRepository.findByIdWithLock(seatId)
                 .orElseThrow(() -> new ResourceNotFoundException("Seat not found"));
 
         if(!seat.getEvent().getId().equals(eventId)){
-            throw new IllegalArgumentException(" seat does not belong to the specified event");
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Seat does not belong to this event");
         }
 
         if (seat.isBooked()) {

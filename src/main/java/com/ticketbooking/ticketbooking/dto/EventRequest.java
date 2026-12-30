@@ -12,11 +12,11 @@ import java.time.LocalDateTime;
 public class EventRequest {
 
     @NotBlank(message = "Name is required")
-    @Size(max = 255, message = "Name must be at most 255 characters")
+    @Size(min = 3, max = 100, message = "Name must be 3 to 100 characters")
     private String name;
 
     @NotBlank(message = "Venue is required")
-    @Size(max = 255, message = "Venue must be at most 255 characters")
+    @Size(min = 3, max = 150, message = "Venue must be 3 to 150 characters")
     private String venue;
 
     @Size(max = 2000, message = "Description must be at most 2000 characters")
@@ -34,6 +34,7 @@ public class EventRequest {
     private LocalDateTime registrationDeadline;
 
     @Positive(message = "Capacity must be greater than zero")
+    @jakarta.validation.constraints.Max(value = 100000, message = "Capacity cannot be more than 100000")
     private Integer capacity;
 
     private SeatingType seatingType;

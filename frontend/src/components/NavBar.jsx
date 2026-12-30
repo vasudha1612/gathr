@@ -24,6 +24,7 @@ export default function Navbar() {
                     <NavLink to="/" end className={linkClass}>Events</NavLink>
                     {user && <NavLink to="/tickets" className={linkClass}>My tickets</NavLink>}
                     {isOrganiser && <NavLink to="/organiser" className={linkClass}>Organiser</NavLink>}
+                    {user?.role === 'ADMIN' && <NavLink to="/admin/applications" className={linkClass}>Applications</NavLink>}
                 </div>
 
                 <div className="flex items-center gap-3">

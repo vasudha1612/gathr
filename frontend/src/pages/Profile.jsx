@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { api, saveSession } from '../api'
+import { api } from '../api'
 import { useAuth } from '../AuthContext'
 
 export default function Profile() {
-    const { updateUser } = useAuth()
-    const navigate = useNavigate()
+    const { user, updateUser } = useAuth()
     const [profile, setProfile] = useState(null)
     const [name, setName] = useState('')
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
-    const [upgrading, setUpgrading] = useState(false)
+    const [reason, setReason] = useState('')
+    const [sending, setSending] = useState(false)
 
     useEffect(() => {
         api('/users/me')
@@ -32,19 +31,19 @@ export default function Profile() {
         }
     }
 
-    async function handleUpgrade() {
-        if (!window.confirm('Become an organiser? You will be able to create and manage events.')) return
+    async function handleApply(e) {
+        e.preventDefault()
+        setMessage('')
         setError('')
-        setUpgrading(true)
+        setSending(true)
         try {
-            const data = await api('/users/me/become-organiser', { method: 'POST' })
-            saveSession(data.token, data.user)   // the new token carries the new role
-            updateUser(data.user)
-            navigate('/organiser')
+            await api('/organiser-applications', { method: 'POST', body: { reason } })
+            setReason('')
+            setMessage('Application sent. An admin will review it.')
         } catch (err) {
             setError(err.message)
         } finally {
-            setUpgrading(false)
+            setSending(false)
         }
     }
 
@@ -67,7 +66,7 @@ export default function Profile() {
                     </div>
                     <div>
                         <label className="text-sm text-slate-400">Name</label>
-                        <input className={input + ' mt-1'} value={name} onChange={(e) => setName(e.target.value)} required />
+                        <input className={input + ' mt-1'} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
                     </div>
                     <button className="w-full rounded-lg bg-indigo-500 py-2 font-medium hover:bg-indigo-400">
                         Save changes
@@ -76,13 +75,19 @@ export default function Profile() {
             )}
 
             {profile?.role === 'ATTENDEE' && (
-                <div className="mt-8 border-t border-slate-700 pt-6">
-                    <p className="text-sm text-slate-400">Want to host your own events?</p>
-                    <button onClick={handleUpgrade} disabled={upgrading}
+                <form onSubmit={handleApply} className="mt-8 border-t border-slate-700 pt-6">
+                    <p className="text-sm text-slate-400">Want to host events? Tell us why.</p>
+                    <textarea className={input + ' mt-2'} rows={3} maxLength={1000} required
+                              value={reason} onChange={(e) => setReason(e.target.value)} />
+                    <button disabled={sending}
                             className="mt-3 w-full rounded-lg border border-indigo-400 py-2 font-medium text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50">
-                        {upgrading ? 'Upgrading...' : 'Become an organiser'}
+                        {sending ? 'Sending...' : 'Apply to be an organiser'}
                     </button>
-                </div>
+                </form>
+            )}
+
+            {profile && user && profile.role !== user.role && (
+                <p className="mt-4 text-sm text-amber-300">Your role changed. Log out and log in again to use it.</p>
             )}
 
             {message && <p className="mt-4 text-sm text-emerald-400">{message}</p>}

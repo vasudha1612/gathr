@@ -6,7 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -30,5 +31,8 @@ public interface TicketRepository extends JpaRepository<Ticket,Long> {
                 @Param("newStatus") TicketStatus newStatus,
                 @Param("now") LocalDateTime now);
 
-
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Ticket t WHERE t.registration.id = :registrationId")
+    Optional<Ticket> findByRegistrationIdForUpdate(
+            @Param("registrationId") Long registrationId);
 }
